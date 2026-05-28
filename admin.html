@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Collected Data</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        h1 {
+            font-size: 24px;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .stat-box {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 16px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+        
+        .controls {
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            background: #5a67d8;
+            transform: translateY(-2px);
+        }
+        
+        .btn-danger {
+            background: #e53e3e;
+        }
+        
+        .btn-danger:hover {
+            background: #c53030;
+        }
+        
+        .btn-success {
+            background: #38a169;
+        }
+        
+        .table-container {
+            background: white;
+            border-radius: 12px;
+            overflow-x: auto;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        
+        th {
+            background: #f7fafc;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #4a5568;
+            border-bottom: 2px solid #e2e8f0;
+            position: sticky;
+            top: 0;
+        }
+        
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        tr:hover {
+            background: #f7fafc;
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #a0aec0;
+        }
+        
+        .refresh-note {
+            margin-top: 20px;
+            text-align: center;
+            color: #a0aec0;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Admin Panel - Collected Data</h1>
+            <div class="stats">
+                <div class="stat-box">
+                    <div class="stat-number" id="totalCount">0</div>
+                    <div class="stat-label">Total Entries</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button onclick="refreshData()">🔄 Refresh Data</button>
+            <button onclick="exportData()" class="btn-success">📥 Export as JSON</button>
+            <button onclick="exportCSV()" class="btn-success">📊 Export as CSV</button>
+            <button onclick="clearData()" class="btn-danger">🗑️ Clear All Data</button>
+        </div>
+        
+        <div class="table-container">
+            <table id="dataTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Timestamp</th>
+                        <th>Searched Model</th>
+                        <th>IP Address</th>
+                        <th>City</th>
+                        <th>Country</th>
+                        <th>Latitude</th>
+                        <th>Longitude</th>
+                        <th>Device OS</th>
+                        <th>Browser</th>
+                        <th>Screen</th>
+                        <th>Language</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr>
+                        <td colspan="12" class="no-data">No data collected yet. Users will appear here when they use the main page.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="refresh-note">
+            💡 Data is stored in your browser's localStorage. Open admin.html anytime to check.
+        </div>
+    </div>
+    
+    <script>
+        function getData() {
+            const data = localStorage.getItem('collectedData');
+            if (data) {
+                return JSON.parse(data);
+            }
+            return [];
+        }
+        
+        function refreshData() {
+            const data = getData();
+            const tbody = document.getElementById('tableBody');
+            const totalCount = document.getElementById('totalCount');
+            
+            totalCount.innerText = data.length;
+            
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="12" class="no-data">No data collected yet. Users will appear here when they use the main page.</td></tr>';
+                return;
+            }
+            
+            // Show latest first (reverse order)
+            const reversedData = [...data].reverse();
+            
+            tbody.innerHTML = reversedData.map((item, index) => `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td>${item.timestamp || '-'}</td>
+                    <td><strong>${item.searched_model || '-'}</strong></td>
+                    <td><code>${item.ip || '-'}</code></td>
+                    <td>${item.city || '-'}</td>
+                    <td>${item.country || '-'}</td>
+                    <td>${item.latitude || '-'}</td>
+                    <td>${item.longitude || '-'}</td>
+                    <td>${item.device_os || '-'}</td>
+                    <td>${item.browser || '-'}</td>
+                    <td>${item.screen_resolution || '-'}</td>
+                    <td>${item.language || '-'}</td>
+                </tr>
+            `).join('');
+        }
+        
+        function exportData() {
+            const data = getData();
+            if (data.length === 0) {
+                alert('No data to export!');
+                return;
+            }
+            
+            const dataStr = JSON.stringify(data, null, 2);
+            const blob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `collected_data_${new Date().toISOString().slice(0,19)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        function exportCSV() {
+            const data = getData();
+            if (data.length === 0) {
+                alert('No data to export!');
+                return;
+            }
+            
+            const headers = ['ID', 'Timestamp', 'Searched Model', 'IP', 'City', 'Country', 'Latitude', 'Longitude', 'Device OS', 'Browser', 'Screen', 'Language'];
+            const csvRows = [headers];
+            
+            data.forEach(item => {
+                csvRows.push([
+                    item.id,
+                    item.timestamp,
+                    item.searched_model,
+                    item.ip,
+                    item.city,
+                    item.country,
+                    item.latitude,
+                    item.longitude,
+                    item.device_os,
+                    item.browser,
+                    item.screen_resolution,
+                    item.language
+                ]);
+            });
+            
+            const csvContent = csvRows.map(row => row.map(cell => `"${cell || ''}"`).join(',')).join('\n');
+            const blob = new Blob([csvContent], {type: 'text/csv'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `collected_data_${new Date().toISOString().slice(0,19)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        function clearData() {
+            if (confirm('Are you sure? This will delete ALL collected data!')) {
+                localStorage.removeItem('collectedData');
+                refreshData();
+                alert('All data cleared!');
+            }
+        }
+        
+        // Auto refresh every 5 seconds
+        refreshData();
+        setInterval(refreshData, 5000);
+    </script>
+</body>
+</html>
